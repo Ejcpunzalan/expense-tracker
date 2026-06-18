@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
+import Header from "./components/Header";
+import SummaryCards from "./components/SummaryCards";
+import ExpenseForm from "./components/ExpenseForm";
+import ExpenseList from "./components/ExpenseList";
 
 function App() {
   const [expenses, setExpenses] = useState(() => {
@@ -18,18 +22,21 @@ function App() {
   }, [expenses]);
 
   const addExpense = () => {
-    if (!title || !amount) return;
+    if (!title.trim() || !amount) return;
 
     const newExpense = {
       id: Date.now(),
-      title,
+      title: title.trim(),
       amount: Number(amount),
       category,
-      date: new Date().toLocaleDateString(),
+      date: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
     };
 
     setExpenses([newExpense, ...expenses]);
-
     setTitle("");
     setAmount("");
   };
@@ -38,9 +45,10 @@ function App() {
     setExpenses(expenses.filter((expense) => expense.id !== id));
   };
 
-  const totalExpenses = useMemo(() => {
-    return expenses.reduce((total, expense) => total + expense.amount, 0);
-  }, [expenses]);
+  const totalExpenses = useMemo(
+    () => expenses.reduce((total, expense) => total + expense.amount, 0),
+    [expenses]
+  );
 
   const remaining = budget - totalExpenses;
 
@@ -52,100 +60,42 @@ function App() {
   return (
     <div className="app">
       <div className="container">
-        <h1>💰 Expense Tracker</h1>
+        <Header />
 
-        <div className="budget-box">
-          <label>Monthly Budget</label>
-
-          <input
-            type="number"
-            value={budget}
-            onChange={(e) => setBudget(Number(e.target.value))}
-          />
-        </div>
-
-        <div className="summary">
-          <div className="card">
-            <h3>Budget</h3>
-            <p>₱{budget}</p>
-          </div>
-
-          <div className="card">
-            <h3>Expenses</h3>
-            <p>₱{totalExpenses}</p>
-          </div>
-
-          <div className="card">
-            <h3>Remaining</h3>
-            <p className={remaining < 0 ? "danger" : "success"}>
-              ₱{remaining}
-            </p>
+        <div className="section">
+          <div className="budget-box">
+            <label className="budget-label">Monthly Budget</label>
+            <input
+              type="number"
+              value={budget}
+              onChange={(e) => setBudget(Number(e.target.value))}
+              className="budget-input"
+            />
           </div>
         </div>
 
-        <div className="form">
-          <input
-            type="text"
-            placeholder="Expense name"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
+        <SummaryCards
+          budget={budget}
+          totalExpenses={totalExpenses}
+          remaining={remaining}
+        />
 
-          <input
-            type="number"
-            placeholder="Amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
+        <ExpenseForm
+          title={title}
+          setTitle={setTitle}
+          amount={amount}
+          setAmount={setAmount}
+          category={category}
+          setCategory={setCategory}
+          onAdd={addExpense}
+        />
 
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option>Food</option>
-            <option>Transport</option>
-            <option>Bills</option>
-            <option>Shopping</option>
-            <option>Other</option>
-          </select>
-
-          <button onClick={addExpense}>Add Expense</button>
-        </div>
-
-        <div className="filter-box">
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option>All</option>
-            <option>Food</option>
-            <option>Transport</option>
-            <option>Bills</option>
-            <option>Shopping</option>
-            <option>Other</option>
-          </select>
-        </div>
-
-        <div className="expense-list">
-          {filteredExpenses.length === 0 ? (
-            <p className="empty">No expenses yet.</p>
-          ) : (
-            filteredExpenses.map((expense) => (
-              <div className="expense-item" key={expense.id}>
-                <div>
-                  <h3>{expense.title}</h3>
-                  <p>{expense.category}</p>
-                  <small>{expense.date}</small>
-                </div>
-
-                <div className="right-side">
-                  <strong>₱{expense.amount}</strong>
-
-                  <button onClick={() => deleteExpense(expense.id)}>
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        <ExpenseList
+          expenses={filteredExpenses}
+          filter={filter}
+          setFilter={setFilter}
+          onDelete={deleteExpense}
+        />
       </div>
     </div>
   );
